@@ -482,13 +482,17 @@ def live_rank(top=20, workers=12):
     syms = sorted({b for _, b, _ in uni if b})
     venues.listings()
     with ThreadPoolExecutor(workers) as pool:
-        for fut in [pool.submit(hist.update_one, s) for s in syms]:
+        t_up = time.time()
+        for k, fut in enumerate([pool.submit(hist.update_one, s) for s in syms], 1):
             try:
                 fut.result()
             except feeds.Banned:
                 raise
             except Exception:
                 pass                                   # stale coin: it simply won't rank this hour
+            if feeds.SHARED_EGRESS and k % 40 == 0:
+                print(f"watchlist update {k}/{len(syms)} in {time.time() - t_up:.0f}s, http {feeds.STATS}",
+                      file=sys.stderr, flush=True)
     meta = json.load(open(os.path.join(HIST, "_meta.json")))
     T = int(time.time()) // H * H
     rows_by_sym, rallies_by_sym = {}, {}

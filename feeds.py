@@ -26,9 +26,19 @@ def _pause(seconds):
         _pause_until = max(_pause_until, time.time() + seconds)
 
 
+STATS = {}     # "binance 418" -> count, for logging on shared hosts
+
+
+def _count(key):
+    STATS[key] = STATS.get(key, 0) + 1
+
+
 def get(base, path, tries=4, **params):
     url = base + path + ("?" + urllib.parse.urlencode(params) if params else "")
     req = urllib.request.Request(url, headers={"User-Agent": "spikescan", "Accept": "application/json"})
+    binance = "binance" in base
+    if SHARED_EGRESS and binance:
+        tries += 4                       # a retry usually leaves from another egress IP
     for attempt in range(tries):
         wait = _pause_until - time.time()
         if wait > 0:
@@ -36,20 +46,27 @@ def get(base, path, tries=4, **params):
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 used = r.headers.get("X-MBX-USED-WEIGHT-1M")
-                if used and int(used) > _WEIGHT_CAP:
+                # Weight is per IP. On shared egress the header counts other tenants and the next
+                # request may use another IP, so a global pause only stalls us.
+                if used and int(used) > _WEIGHT_CAP and not SHARED_EGRESS:
                     _pause(61 - time.time() % 60)
+                if binance:
+                    _count("binance ok")
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            _count(f"{'binance' if binance else 'other'} {e.code}")
             if e.code == 418:
                 # On shared-egress hosts (Render) some outbound IPs are banned by other tenants' bots;
                 # a fresh connection can leave from a clean IP. On a home IP a 418 is ours: stop.
                 if not SHARED_EGRESS:
                     raise Banned("Binance temporarily banned this IP. Stop and wait before retrying.")
-                _pause(5 + 5 * attempt)                           # ease off for every thread
                 if attempt == tries - 1:
                     raise RuntimeError("Binance 418 from a shared egress IP: " + path)
+                time.sleep(0.5 + attempt)
                 continue
-            if e.code == 429 and "binance" in base:
+            if e.code == 429 and binance and SHARED_EGRESS:
+                time.sleep(1 + attempt)
+            elif e.code == 429 and binance:
                 _pause(int(e.headers.get("Retry-After") or 60))   # Binance weight is per IP
             elif e.code == 429:
                 time.sleep(2 + 2 ** attempt)                      # other venues: back off this call only

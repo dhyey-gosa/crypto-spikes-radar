@@ -229,7 +229,8 @@ def main():
                 return 1
         stamp = time.strftime("%H:%M:%S")
         print(f"{stamp} scanned {len(universe)} in {time.time() - t0:.0f}s: "
-              f"{fired} alerts, {hits} raw hits, {errors} errors", file=sys.stderr)
+              f"{fired} alerts, {hits} raw hits, {errors} errors"
+              + (f" | http {feeds.STATS}" if feeds.SHARED_EGRESS else ""), file=sys.stderr)
         if a.once:
             return 0
         time.sleep(300 - time.time() % 300 + 8)
