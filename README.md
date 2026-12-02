@@ -1,155 +1,258 @@
-<div align="center">
+# Crypto Spikes Radar
 
-# 🌊 Crypto Spikes Radar
+**An open-source early-warning system for sudden pumps in small-cap crypto perpetual futures.**
 
-**Finds the crypto perps that are about to blast, hours before they move.**
-Every Delta Exchange India perpetual, scored every hour, scanned every 5 minutes.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Tests](https://img.shields.io/badge/tests-27%20passing-brightgreen)
 
-![python](https://img.shields.io/badge/python-3.10%2B-blue) ![deps](https://img.shields.io/badge/dependencies-none-brightgreen) ![tests](https://img.shields.io/badge/tests-27%20passing-brightgreen) ![data](https://img.shields.io/badge/data-Binance%20%C2%B7%20Bybit%20%C2%B7%20Bitget%20%C2%B7%20Delta%20%C2%B7%20Upbit-orange)
+Some small coins jump 15-100% in a few hours, often overnight. This project watches about 200 perpetual futures markets and tries to flag those moves **before or as they start**. It does this with four independent signals:
 
-Public market data only · no API keys · never places orders · pure Python standard library
+1. **Hourly watchlist.** A trained model ranks every coin by its chance of blasting in the next few hours.
+2. **5-minute breakout alerts.** A rule-based detector catches the first candles of a move.
+3. **Order-book alerts.** Flags coins whose order book is emptying out before a move, a pattern found in Binance's historical depth data.
+4. **Listing alerts.** Polls Upbit and Binance announcements, the biggest single source of instant pumps.
 
-</div>
+It reads **public market data only**. There are no API keys and no accounts, it **never places orders**, and it runs on the Python standard library with nothing to install.
 
----
-
-## 🎯 Did it work today?
-
-On **2 Dec 2026** the hourly watchlist had **8 of the day's 11 short blasts** on it before they started. Most were listed 12+ hours early. The model was trained before that day, so none of this was in its training data.
-
-| Coin | Blast | Listed from | Best rank |
-|---|---|---|---|
-| VANA | +26% | 1 Dec 18:30 | #3 |
-| H | +26% | 2 Dec 04:30 | #10 |
-| BLESS | +23% | 1 Dec 23:30 | #8 |
-| EVAA | +17% (twice) | 1 Dec 19:30 | #1 |
-| PIEVERSE | +16% | 1 Dec 21:30 | #10 |
-| ARIA | +15% | 1 Dec 19:30 | #5 |
-| RARE | +18% | 2 Dec 08:30 | #19 |
-| ~~MEME~~ | +85% | missed: Upbit listing, caught by the listing watcher instead | |
-| ~~SAHARA~~, ~~MON~~ | +28%, +20% | missed | |
-
-The list's coins blasted **7.0%** of the time vs **1.1%** for all coins, **6.3x** better than random. Full detail: [`data/scorecard_2026-12-02_blasts.csv`](data/scorecard_2026-12-02_blasts.csv). Reproduce it with `python radar/scorecard.py`.
+> [!WARNING]
+> This is a research tool, not a trading bot or financial advice. Alerts tilt the odds; they do not guarantee moves, and leveraged perps can liquidate you in minutes. Read [Limitations](#limitations) first.
 
 ---
 
-## ⚙️ How it works
+## Contents
+
+- [Example output](#example-output)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Results](#results)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Datasets](#datasets)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Example output
+
+**The hourly watchlist** (`python radar/edge2.py now`, real output, 2 Dec 2026):
+
+```
+ranked 199 coins at 2026-12-02 22:30
+
+SHORT (+15% within 4h): rank, coin, probability, 24h, 7d, blasts in 30d, fut/spot
+   1 RIVERUSDT        22.9%   -5.8%  +46.7%   3     163x
+   2 MEMEUSDT         19.2%  +91.0%  +98.9%   2      19x
+   3 EVAAUSDT          9.5%   -4.0% +483.1%  38      50x
+   4 HUSDT             9.4%   +7.8%  -35.5%   2      36x
+```
+
+The probability is the model's estimate that the coin trades 15% higher within 4 hours. The base rate for a random coin-hour is about 0.7%.
+
+**Live alerts** (`python radar/scanner.py`). These are the real alerts the detector produces when replayed on RIVER, which went from 0.56 to 1.35 overnight on 30 Nov 2026:
+
+```
+[11-30 21:30] WATCH     RIVERUSD     IN-FLOW #12 FUT-HEAVY  px 0.5614  vol x6.3  15m +0.5%  OI30m +2.5%  buy 44%  24h +10.4%  24h vol $11.8M
+[11-30 21:40] EARLY     RIVERUSD     IN-FLOW #12 FUT-HEAVY  px 0.5763  vol x8.5  15m +2.2%  OI30m +4.9%  buy 53%  24h +13.8%  24h vol $12.3M
+[11-30 21:45] CONFIRMED RIVERUSD     IN-FLOW #12 FUT-HEAVY  px 0.5964  vol x21.1  15m +6.2%  OI30m +11.8%  buy 54%  24h +17.3%  24h vol $13.6M
+```
+
+RIVER had been on the watchlist since 15:30 that day. Each alert also goes to `logs/alerts.csv` and, optionally, Telegram.
+
+---
+
+## Quick start
+
+**Requirements:** Python 3.10+, and an internet connection that can reach Binance futures. That means **not a US IP**, and not a shared cloud IP (see [Limitations](#limitations)).
+
+```bash
+git clone https://github.com/dhyey-gosa/crypto-spikes-radar
+cd crypto-spikes-radar
+
+# 180 days of hourly history for the model (bundled; or rebuild it with: python radar/hist.py 180)
+mkdir -p cache && tar -xzf deploy/hist.tar.gz -C cache
+
+python radar/edge2.py now            # which coins are loaded right now
+python radar/scanner.py --flow-only  # live alerts, refreshed every 5 minutes (Ctrl+C to stop)
+python radar/listings.py watch       # exchange listing alerts, in a second terminal
+```
+
+The first `edge2.py now` takes about 2 minutes, because it brings the history up to date. After that, scans take about 40 seconds.
+
+Run the tests with:
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+---
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Public APIs<br/>Binance · Bybit · Bitget<br/>Delta · Upbit] --> B[hist.py<br/>180-day hourly cache]
-    B --> C[edge2.py<br/>blast model<br/>top-20 every hour]
-    A --> D[scanner.py<br/>every 5 min · ~200 perps]
+    A[Public APIs<br/>Binance, Bybit, Bitget,<br/>Delta Exchange, Upbit] --> B[hist.py<br/>hourly history]
+    B --> C[edge2.py<br/>blast model<br/>top 20 every hour]
+    A --> D[scanner.py<br/>5-minute scan]
     C --> D
-    A --> E[order book<br/>±1% depth]
-    E --> F{PRIMED<br/>thin + draining}
-    D --> G{WATCH / EARLY<br/>on the list}
-    A --> H[listings.py<br/>Upbit + Binance<br/>3s poll]
-    F --> I[📣 Telegram · console · logs/alerts.csv]
+    A --> E[order book depth]
+    E --> F{PRIMED}
+    D --> G{WATCH / EARLY<br/>CONFIRMED}
+    A --> H[listings.py<br/>announcements]
+    F --> I[Console, CSV log, Telegram]
     G --> I
     H --> I
 ```
 
-| Layer | Question | Edge (out of sample) |
-|---|---|---|
-| **Watchlist** · `edge2.py` | Which coins are loaded right now? | 6-8x blast odds, AUC 0.83-0.94 |
-| **PRIMED** · `scanner.py` | Is the order book emptying out before a move? | ~3x blast odds per hour, both halves |
-| **WATCH / EARLY** · `detector.py` | Is the breakout starting this 5-min bar? | about +0.7%/alert on the list; flat or negative off it |
-| **Listings** · `listings.py` | Did Upbit or Binance just list a Delta coin? | the +60% MEME minute |
+### Glossary
 
-### What a coin looks like before it blasts
-
-💤 tiny volume · 🔁 blasted recently (the **same coin** blasting again within 24h is 10-12x more likely) · 🩳 negative funding · 📏 wide range · 📈 open interest building · 📉 well below its 7-day high · 🧱 order book thinning on both sides · 🏦 futures volume 10x+ spot
-
----
-
-## 🚀 Quick start
-
-```bash
-git clone https://github.com/dhyey-gosa/crypto-spikes-radar && cd crypto-spikes-radar
-mkdir -p cache && tar -xzf deploy/hist.tar.gz -C cache     # 180 days of history (or: python radar/hist.py 180)
-
-python radar/scanner.py --flow-only     # the radar: watchlist alerts + PRIMED
-python radar/listings.py watch          # listing alerts (second terminal)
-python radar/edge2.py now               # today's loaded coins
-python radar/scorecard.py               # did today's list call today's blasts?
-```
-
-Phone alerts: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` ([how](docs/HOSTING.md#telegram)).
-
-> ⚠️ The scanner needs a **non-US IP that isn't shared**. Binance blocks US servers (451), and free cloud hosts' shared IPs are already banned (418). Home connection or a VPS: see [docs/HOSTING.md](docs/HOSTING.md).
-
-<details>
-<summary><b>All commands</b></summary>
-
-```bash
-python radar/scanner.py                      # every tier, every coin
-python radar/scanner.py --min-tier EARLY     # skip WATCH
-python radar/scanner.py --fut-heavy-only     # only futures-driven moves
-python radar/scanner.py --once               # one scan
-python radar/edge2.py study                  # retrain + walk-forward test
-python radar/edge2.py combo                  # 5m alerts on vs off the list
-python radar/scorecard.py 2026-12-02         # score a past day
-python radar/backtest.py --days 30 --xv      # replay the universe
-python radar/orderflow.py 60                 # order-book study (Binance bookDepth archive)
-python radar/listings.py fetch && python radar/listings.py study
-python radar/waves.py                        # ride vs fade
-python radar/gaps.py                         # Delta vs Binance price gaps
-python radar/export.py --live                # rebuild the CSVs in data/
-python -m unittest discover -s tests -t .    # 27 tests
-```
-</details>
-
----
-
-## 📁 Repository
-
-```
-crypto-spikes-radar/
-├── radar/                 the code (run any file directly)
-│   ├── scanner.py         live 5m loop: tiers, watchlist, PRIMED
-│   ├── detector.py        pure 5m features and tier rules
-│   ├── edge2.py           blast model v2 (train, evaluate, live rank)
-│   ├── hist.py            180-day hourly cache from 5 venues
-│   ├── listings.py        Upbit/Binance listing watcher + event study
-│   ├── scorecard.py       daily: did the list call the blasts?
-│   ├── feeds.py, venues.py, alerts.py, server.py
-│   └── backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py
-├── models/                trained models (JSON)
-├── data/                  results as CSV  →  data/README.md explains every column
-├── docs/
-│   ├── RESEARCH.md        every test, what held up, what failed
-│   └── HOSTING.md         where it can run (and where it can't)
-├── tests/                 27 unit tests + live/research parity test
-├── deploy/                VPS setup script + packed history
-└── render.yaml            listing watcher on Render
-```
-
-## 📊 Data
-
-| CSV | What's inside |
+| Term | Meaning |
 |---|---|
-| [`results_summary.csv`](data/results_summary.csv) | Every headline number, both test halves |
-| [`scorecard_2026-12-02_*.csv`](data/) | Blasts of the day vs the hourly list |
-| [`watchlist_latest.csv`](data/watchlist_latest.csv) | Current top-20 with probabilities |
-| [`backtest_alerts_30d.csv`](data/backtest_alerts_30d.csv) | 1,063 detector alerts with outcomes |
-| [`orderflow_samples.csv`](data/orderflow_samples.csv) | 11,619 coin-hours of order-book state |
-| [`upbit_listings.csv`](data/upbit_listings.csv) | 120 listing announcements and price paths |
-| [`waves_trades.csv`](data/waves_trades.csv) | 6,565 ride/fade trades |
-| [`delta_binance_gaps_7d.csv`](data/delta_binance_gaps_7d.csv) | How far Delta strays from Binance |
+| **Blast** | A fast pump. *Short*: +15% within 4 hours. *Day*: +30% within 24 hours. *Long*: +50% within 72 hours. |
+| **Watchlist** | The 20 coins the model rates most likely to blast, rebuilt every hour. |
+| **WATCH** | Volume surging (4x+ normal) while price is still flat near its high and open interest is rising. Accumulation before a break. |
+| **EARLY** | Price breaks its 24h high on 3x+ volume, up 2%+ in 15 minutes, with buyers in control. |
+| **CONFIRMED** | Same as EARLY but stronger (6x volume, +4%). The move is real, but buying here is usually chasing. |
+| **PRIMED** | A watchlist coin whose order book is thin *and* being drained on both sides compared with its own last 6 hours. Fires before any price move. |
+| **IN-FLOW #k** | The coin is rank *k* on the current watchlist. |
+| **FUT-HEAVY** | Futures volume is at least 10x spot volume, so the pump is driven by futures. |
+| **THIN-BOOK** | Little resting liquidity within ±1% of the price compared with recent volume. |
 
-## ❌ What didn't work
+### What the model learned
 
-Tested and dropped, details in [RESEARCH.md](docs/RESEARCH.md):
-- **Order-book imbalance:** no signal.
-- **Heavy taker buying in the hour before:** *fewer* blasts.
-- **VPIN and other microstructure features:** add nothing on top of the model.
-- **Riding or fading blasts:** each wins in some periods and loses in others.
-- **Late entries on listings:** small and noisy.
-- **Buying the list blind:** loses.
+A binned logistic regression (a scorecard model) with 33 features, trained on 180 days of hourly data for 199 coins. Coins that blast next usually show several of these:
+
+- **small daily volume** (under about $1M)
+- **blasted recently.** The same coin blasting again within 24 hours is 10-12x more likely than average. Blasts in *other* coins or the same sector don't predict anything.
+- **negative funding**, meaning shorts are crowded
+- **a wide 24h range and open interest building** over 3 days
+- **trading 20%+ below** the 7-day high
+- **a thin order book**, with both bids and asks being pulled
+
+Full details and every experiment: [docs/RESEARCH.md](docs/RESEARCH.md).
 
 ---
 
-## ⚠️ Disclaimer
+## Results
 
-This is a radar, not a money printer. It tells you which coins are loaded and when the odds tilt 3-8x in your favour. It does not promise the move, and blindly buying alerts is roughly breakeven. The tested periods are a few months long, and PRIMED has not yet been tested as trades. Perps with leverage can wipe you out in minutes. **Not financial advice.** Paper-trade first.
+All numbers are **out of sample**: the model was tested on months it never saw, and each trading rule had to work in both halves of the test period. Every number has its source in [`data/results_summary.csv`](data/results_summary.csv).
+
+| Signal | Result |
+|---|---|
+| Watchlist, short blasts | Top 20 hit 5.4% / 6.0% vs a 0.7% base rate (**7.7x / 8.4x**), AUC 0.91 / 0.94 |
+| Watchlist, day blasts | 8.2% / 9.7% vs 1.4% (**5.9x / 7.1x**), AUC 0.83 / 0.89 |
+| PRIMED order-book state | 6.4% / 6.2% blast odds per hour vs about 2% (**~3x**) |
+| WATCH/EARLY alerts on watchlist coins | **Positive in all 8 test cells**, about +0.7% per trade after costs |
+| The same alerts on other coins | Flat to negative |
+| Buying watchlist coins blind | **Loses**: these coins dump as hard as they pump |
+
+**A live check.** On 2 Dec 2026, a day after the model was trained, 8 of the day's 11 short blasts were on the watchlist beforehand, most of them 12+ hours early ([scorecard](data/scorecard_2026-12-02_blasts.csv)). That is one day, not proof. Run `python radar/scorecard.py` daily to build a real record.
+
+**What did not work.** All tested and dropped:
+- order-book imbalance
+- heavy taker buying (it came before *fewer* blasts)
+- VPIN and other microstructure features (redundant with the model)
+- ride-or-fade rules after a blast (each one flips between winning and losing periods)
+- late entries on listings
+
+---
+
+## Configuration
+
+**Environment variables**
+
+| Variable | Purpose |
+|---|---|
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Send alerts to Telegram ([setup](docs/HOSTING.md#telegram)) |
+| `JOBS` | Which processes `radar/server.py` runs: `scanner`, `listings`, or both (default) |
+| `SHARED_EGRESS=1` | Retry Binance 418 responses instead of stopping (for cloud hosts) |
+
+**Scanner flags**
+
+| Flag | Effect |
+|---|---|
+| `--flow-only` | Only WATCH/EARLY alerts on watchlist coins, plus PRIMED. **Recommended.** |
+| `--min-tier EARLY` | Skip WATCH alerts |
+| `--fut-heavy-only` | Only futures-driven moves |
+| `--flow-model v1` | Use the simpler 30-day watchlist |
+| `--once`, `--quiet` | Single scan; no beep |
+
+**Using a different exchange.** The coin list comes from Delta Exchange India's perpetuals (`feeds.universe()`), mapped to Binance symbols. All the signals come from Binance, Bybit and Bitget data, so pointing `universe()` at another exchange's list is all it takes to watch that exchange's coins.
+
+Running 24/7 on a server: see [docs/HOSTING.md](docs/HOSTING.md).
+
+---
+
+## Project structure
+
+```
+radar/            source code; every file runs directly
+  scanner.py      live 5-minute loop: tiers, watchlist, PRIMED
+  detector.py     5-minute features and tier rules (pure functions)
+  edge2.py        blast model: train (study), evaluate, rank live (now)
+  hist.py         hourly history from Binance, Bybit, Bitget
+  listings.py     Upbit / Binance listing watcher and event study
+  scorecard.py    did today's watchlist call today's blasts?
+  feeds.py        Binance and Delta public endpoints, rate-limit aware
+  venues.py       cross-exchange open interest and futures/spot volume
+  alerts.py       console, CSV, Telegram
+  server.py       process supervisor and status page for hosting
+  backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py   research scripts
+models/           trained model files (JSON)
+data/             research results as CSV, documented in data/README.md
+docs/             RESEARCH.md (all experiments), HOSTING.md (deployment)
+tests/            unit tests and a live/research parity test
+deploy/           VPS setup script and bundled history
+```
+
+---
+
+## Datasets
+
+All in [`data/`](data), with every column explained in [`data/README.md`](data/README.md):
+
+| File | Contents |
+|---|---|
+| `results_summary.csv` | Every headline number, both test halves |
+| `backtest_alerts_30d.csv` | 1,063 detector alerts with trade outcomes and cross-exchange context |
+| `orderflow_samples.csv` | 11,619 coin-hours of order-book state, labelled by whether a blast followed |
+| `upbit_listings.csv` | 120 Upbit listing announcements and the price path after each |
+| `waves_trades.csv` | 6,565 ride-the-blast and fade-the-dump trades |
+| `delta_binance_gaps_7d.csv` | How far Delta Exchange prices stray from Binance, per coin |
+| `scorecard_*.csv`, `watchlist_latest.csv` | Live watchlist snapshots and daily scorecards |
+
+---
+
+## Limitations
+
+- **Network.** Binance futures blocks US IPs (HTTP 451). Shared IPs on free cloud hosts are mostly banned already (418): Render Frankfurt and Singapore failed 99% of requests in testing. Upbit also blocks Render. Use a home connection or a VPS with its own IP. Details in [docs/HOSTING.md](docs/HOSTING.md).
+- **Evidence.** The test periods cover a few months of one market regime. PRIMED has only been measured as blast odds, not as trades yet.
+- **Execution.** Small perps have thin books. On Delta Exchange, 62% of 5-minute candles had no trades at all, and prices can stray several percent from Binance right at the moment of a blast. Expect slippage.
+- **Not a strategy.** Blindly trading every alert is roughly breakeven. Use the alerts to decide what to look at.
+
+---
+
+## Roadmap
+
+- [ ] Trade-level backtest of PRIMED alerts
+- [ ] Daily scorecard published automatically
+- [ ] Holder concentration and on-chain wallet flows as features
+- [ ] More listing sources (Bithumb, Coinbase)
+- [ ] Pluggable exchange lists (Bybit, OKX, Hyperliquid)
+
+## Contributing
+
+Issues and pull requests are welcome. Ground rules for research changes:
+- **No lookahead.** Features may only use data available at that moment.
+- **Show out-of-sample evidence**, either both test halves or walk-forward.
+- **Include costs** in any trading claim.
+- **Keep it dependency-free**, standard library only.
+- **Run the tests** before submitting: `python -m unittest discover -s tests -t .`
+
+## License
+
+[MIT](LICENSE). Use it, fork it, build on it. Not financial advice: you are responsible for your own trades.
