@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt          # Binance blocks US servers; Frankfurt reaches Binance, Bybit, Bitget, Delta, Upbit
     buildCommand: pip install -r requirements.txt
-    startCommand: python server.py
+    startCommand: python radar/server.py
     healthCheckPath: /health
     autoDeploy: true
     envVars:

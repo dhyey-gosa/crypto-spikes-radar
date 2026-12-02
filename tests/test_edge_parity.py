@@ -1,5 +1,5 @@
 """Network test: the live watchlist features must equal the research features for the same hour.
-Run: python -m unittest test_edge_parity   (needs the cache from backtest.py and edge.py fetch)."""
+Run: python -m unittest tests.test_edge_parity   (needs the cache from backtest.py and edge.py fetch)."""
 import os
 import unittest
 

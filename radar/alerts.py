@@ -12,7 +12,8 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG = os.path.join(HERE, "alerts.csv")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+LOG = os.path.join(ROOT, "logs", "alerts.csv")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 FIELDS = ["time_ist", "tier", "delta", "binance", "price", "delta_mark", "vol_ratio", "ret15",
           "oi30", "buy", "ret24", "day_qv", "delta_funding", "fs_ratio", "spot_venues",
@@ -72,6 +73,7 @@ def send(a, beep=True, log=LOG):
     if beep:
         _beep(a["tier"])
     if log:
+        os.makedirs(os.path.dirname(log), exist_ok=True)
         new = not os.path.exists(log)
         with open(log, "a", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=FIELDS, extrasaction="ignore")

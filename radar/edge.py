@@ -21,13 +21,14 @@ import feeds
 import venues
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HERE, "cache")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+CACHE = os.path.join(ROOT, "cache")
 EXTRA = os.path.join(CACHE, "extra")
 SPAN_END = 1796149500
 SPAN = f"_1793471100_{SPAN_END}.json"
 H = 3600
 RALLY = 0.30
-MODEL = os.path.join(HERE, "edge_model.json")
+MODEL = os.path.join(ROOT, "models", "edge_model.json")
 
 
 # ------------------------------------------------------------------ fetch

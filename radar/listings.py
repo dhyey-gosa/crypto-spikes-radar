@@ -19,7 +19,8 @@ import time
 import feeds
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIR = os.path.join(HERE, "cache", "listings")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+DIR = os.path.join(ROOT, "cache", "listings")
 UPBIT_NOTICES = "https://api-manager.upbit.com"
 NEW = "신규 거래지원"
 TICKER = re.compile(r"\(([A-Z0-9]{2,15})\)")

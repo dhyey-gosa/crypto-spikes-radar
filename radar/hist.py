@@ -16,7 +16,8 @@ import feeds
 import venues
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HIST = os.path.join(HERE, "cache", "hist")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+HIST = os.path.join(ROOT, "cache", "hist")
 H = 3600
 
 

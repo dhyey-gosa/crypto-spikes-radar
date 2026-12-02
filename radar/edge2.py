@@ -25,8 +25,9 @@ import time
 from array import array
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HIST = os.path.join(HERE, "cache", "hist")
-MODEL = os.path.join(HERE, "edge2_model.json")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+HIST = os.path.join(ROOT, "cache", "hist")
+MODEL = os.path.join(ROOT, "models", "edge2_model.json")
 H = 3600
 NAN = float("nan")
 LABELS = {"short": (4, 0.15), "day": (24, 0.30), "long": (72, 0.50)}

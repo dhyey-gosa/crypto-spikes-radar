@@ -29,8 +29,9 @@ apt-get install -y -qq python3 >/dev/null
 echo "== copying the app to $APP"
 id -u "$RUNAS" >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nologin "$RUNAS"
 mkdir -p "$APP"
-cp "$SRC"/*.py "$SRC"/*.json "$APP"/
-[ -d "$SRC/cache/hist" ] && mkdir -p "$APP/cache" && cp -r "$SRC/cache/hist" "$APP/cache/"
+cp -r "$SRC/radar" "$SRC/models" "$SRC/deploy" "$APP"/
+mkdir -p "$APP/cache" "$APP/logs"
+[ -d "$SRC/cache/hist" ] && cp -r "$SRC/cache/hist" "$APP/cache/"
 chown -R "$RUNAS:$RUNAS" "$APP"
 
 echo "== storing Telegram credentials (readable by root only)"
@@ -41,7 +42,7 @@ umask 022
 
 if [ ! -s "$APP/cache/hist/_meta.json" ]; then
     echo "== no history cache copied: downloading 180 days (about 40 minutes, one time)"
-    sudo -u "$RUNAS" bash -c "cd $APP && HIST_WORKERS=8 python3 hist.py 180"
+    sudo -u "$RUNAS" bash -c "cd $APP && HIST_WORKERS=8 python3 radar/hist.py 180"
 fi
 
 for svc in scanner listings; do
@@ -56,7 +57,7 @@ Wants=network-online.target
 User=$RUNAS
 WorkingDirectory=$APP
 EnvironmentFile=/etc/spikes.env
-ExecStart=/usr/bin/python3 $APP/$cmd
+ExecStart=/usr/bin/python3 $APP/radar/$cmd
 Restart=always
 RestartSec=30
 
@@ -77,5 +78,5 @@ echo
 echo "Done. Useful commands:"
 echo "  journalctl -u spikes-scanner -f      # live scanner log"
 echo "  journalctl -u spikes-listings -f     # listing watcher log"
-echo "  tail -f $APP/alerts.csv              # every alert fired"
+echo "  tail -f $APP/logs/alerts.csv            # every alert fired"
 echo "  sudo systemctl restart spikes-scanner"

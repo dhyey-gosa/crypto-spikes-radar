@@ -19,7 +19,8 @@ import detector as d
 import feeds
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HERE, "cache")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+CACHE = os.path.join(ROOT, "cache")
 COOLDOWN = 12          # bars: one alert per symbol per hour unless the tier upgrades
 RANK = {"WATCH": 0, "EARLY": 1, "CONFIRMED": 2}
 

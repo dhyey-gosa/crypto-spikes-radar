@@ -30,7 +30,8 @@ from concurrent.futures import ThreadPoolExecutor
 import edge2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "cache", "bookdepth")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+OUT = os.path.join(ROOT, "cache", "bookdepth")
 BASE = "https://data.binance.vision/data/futures/um/daily"
 H = 3600
 
