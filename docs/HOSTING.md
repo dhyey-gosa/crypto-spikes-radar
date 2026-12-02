@@ -10,7 +10,7 @@ The scanner reads Binance futures, so where it runs matters more than anything e
 | Render free, Singapore | ❌ Same (340 / 3) |
 | Streamlit Cloud, GitHub Actions, Google Cloud free tier, Vercel default | ❌ US servers: Binance returns 451 |
 
-The listing watcher only needs Delta, Upbit and the Binance announcements site, so it runs fine on Render: set `JOBS=listings`.
+The listing watcher does not touch Binance futures. On Render (tested 2 Dec 2026) the **Binance announcements** poll works, but **Upbit answers 403** to Render's IPs, so Upbit listings (the MEME-type +60% minute) must be watched from a home connection or a VPS. Render service: `JOBS=listings`.
 
 ## Own VPS
 
