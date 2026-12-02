@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: crypto-spikes-radar
+    runtime: python
+    plan: free
+    region: frankfurt          # Binance blocks US servers; Frankfurt reaches Binance, Bybit, Bitget, Delta, Upbit
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
