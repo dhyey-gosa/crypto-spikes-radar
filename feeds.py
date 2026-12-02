@@ -43,9 +43,11 @@ def get(base, path, tries=4, **params):
             if e.code == 418:
                 # On shared-egress hosts (Render) some outbound IPs are banned by other tenants' bots;
                 # a fresh connection can leave from a clean IP. On a home IP a 418 is ours: stop.
-                if not SHARED_EGRESS or attempt == tries - 1:
+                if not SHARED_EGRESS:
                     raise Banned("Binance temporarily banned this IP. Stop and wait before retrying.")
-                time.sleep(1 + attempt)
+                _pause(5 + 5 * attempt)                           # ease off for every thread
+                if attempt == tries - 1:
+                    raise RuntimeError("Binance 418 from a shared egress IP: " + path)
                 continue
             if e.code == 429 and "binance" in base:
                 _pause(int(e.headers.get("Retry-After") or 60))   # Binance weight is per IP

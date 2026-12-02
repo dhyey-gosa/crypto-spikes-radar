@@ -189,7 +189,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--min-tier", choices=list(RANK), default="WATCH")
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--workers", type=int, default=3 if feeds.SHARED_EGRESS else 6)
     ap.add_argument("--quiet", action="store_true", help="no beep")
     ap.add_argument("--fut-heavy-only", action="store_true",
                     help="only alert when futures volume >= 10x spot (or no spot market)")

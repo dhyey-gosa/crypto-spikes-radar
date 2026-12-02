@@ -476,6 +476,8 @@ def live_rank(top=20, workers=12):
     import hist
     import venues
     models = json.load(open(MODEL))
+    if feeds.SHARED_EGRESS:
+        workers = min(workers, 3)          # shared cloud IPs: a 12-thread burst trips Binance bans
     uni = feeds.universe()
     syms = sorted({b for _, b, _ in uni if b})
     venues.listings()
