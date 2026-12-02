@@ -177,53 +177,74 @@ def watch(poll=3.0):
         coin = ds[:-3] if ds.endswith("USD") else ds
         delta_by_coin[coin] = ds
         delta_by_coin[re.sub(r"^1000", "", coin)] = ds
-    seen_up, seen_bn = set(), set()
-    first = True
-    print(f"watching Upbit + Binance listings; {len(uni)} Delta perps mapped", file=sys.stderr)
-    last_bn = 0
-    while True:
-        try:
-            j = _get(UPBIT_NOTICES, "/api/v1/announcements", os="web", page=1, per_page=20, category="trade")
-            for n in j["data"]["notices"]:
-                if n["id"] in seen_up:
+    def fire(line):
+        print(time.strftime("%H:%M:%S"), line, flush=True)
+        alerts._beep("CONFIRMED")
+        alerts._telegram(line)
+
+    def upbit_poll(seen, first):
+        j = _get(UPBIT_NOTICES, "/api/v1/announcements", os="web", page=1, per_page=20, category="trade")
+        for n in j["data"]["notices"]:
+            if n["id"] in seen:
+                continue
+            seen.add(n["id"])
+            if first or NEW not in n["title"]:
+                continue
+            krw = "KRW" in n["title"]
+            for tk in TICKER.findall(n["title"]):
+                if tk in ("KRW", "USDT", "BTC"):
                     continue
-                seen_up.add(n["id"])
-                if first or NEW not in n["title"]:
-                    continue
-                krw = "KRW" in n["title"]
-                for tk in TICKER.findall(n["title"]):
-                    ds = delta_by_coin.get(tk) or delta_by_coin.get(re.sub(r"\d+$", "", tk))
-                    if tk in ("KRW", "USDT", "BTC"):
-                        continue
-                    line = (f"UPBIT LISTING {'KRW ' if krw else ''}{tk} -> "
-                            f"{('DELTA ' + ds) if ds else 'not on Delta'} | {n['title']}")
+                ds = delta_by_coin.get(tk) or delta_by_coin.get(re.sub(r"\d+$", "", tk))
+                line = (f"UPBIT LISTING {'KRW ' if krw else ''}{tk} -> "
+                        f"{('DELTA ' + ds) if ds else 'not on Delta'} | {n['title']}")
+                if ds:
+                    fire(line)
+                else:
                     print(time.strftime("%H:%M:%S"), line, flush=True)
-                    if ds:
-                        alerts._beep("CONFIRMED")
-                        alerts._telegram(line)
-            if time.time() - last_bn > 10:
-                last_bn = time.time()
-                b = _get("https://www.binance.com", "/bapi/composite/v1/public/cms/article/list/query",
-                         type=1, catalogId=48, pageNo=1, pageSize=10)
-                for art in b["data"]["catalogs"][0]["articles"]:
-                    if art["id"] in seen_bn:
-                        continue
-                    seen_bn.add(art["id"])
-                    if first:
-                        continue
-                    hits = [delta_by_coin[t] for t in TICKER.findall(art["title"]) if t in delta_by_coin]
-                    if hits and "Futures" not in art["title"]:
-                        line = f"BINANCE LISTING {', '.join(hits)} | {art['title']}"
-                        print(time.strftime("%H:%M:%S"), line, flush=True)
-                        alerts._beep("CONFIRMED")
-                        alerts._telegram(line)
-            first = False
-        except feeds.Banned:
-            raise
-        except Exception as e:
-            print(time.strftime("%H:%M:%S"), "poll error:", e, file=sys.stderr)
-            time.sleep(10)
-        time.sleep(poll)
+
+    def binance_poll(seen, first):
+        b = _get("https://www.binance.com", "/bapi/composite/v1/public/cms/article/list/query",
+                 type=1, catalogId=48, pageNo=1, pageSize=10)
+        for art in b["data"]["catalogs"][0]["articles"]:
+            if art["id"] in seen:
+                continue
+            seen.add(art["id"])
+            if first:
+                continue
+            hits = [delta_by_coin[t] for t in TICKER.findall(art["title"]) if t in delta_by_coin]
+            if hits and "Futures" not in art["title"]:
+                fire(f"BINANCE LISTING {', '.join(hits)} | {art['title']}")
+
+    # Each source runs on its own: one failing (e.g. a 403 from a cloud IP) never blocks the other.
+    sources = {"upbit": dict(fn=upbit_poll, every=poll), "binance": dict(fn=binance_poll, every=10.0)}
+    for s in sources.values():
+        s.update(seen=set(), first=True, last=0.0, ok=0, err=0, last_err_print=0.0)
+    print(f"watching Upbit + Binance listings; {len(uni)} Delta perps mapped", file=sys.stderr)
+    last_report = time.time()
+    while True:
+        for name, s in sources.items():
+            if time.time() - s["last"] < s["every"]:
+                continue
+            s["last"] = time.time()
+            try:
+                s["fn"](s["seen"], s["first"])
+                s["first"] = False
+                s["ok"] += 1
+            except feeds.Banned:
+                raise
+            except Exception as e:
+                s["err"] += 1
+                if time.time() - s["last_err_print"] > 300:
+                    s["last_err_print"] = time.time()
+                    print(time.strftime("%H:%M:%S"), f"{name} poll error: {e}", file=sys.stderr, flush=True)
+                s["last"] += 30                                  # back off this source a little
+        if time.time() - last_report > 3600:
+            last_report = time.time()
+            print(time.strftime("%H:%M:%S"), "listing polls last hour: " + ", ".join(
+                f"{n} ok {s['ok']} err {s['err']}" for n, s in sources.items()), file=sys.stderr, flush=True)
+            for s in sources.values():
+                s["ok"] = s["err"] = 0
+        time.sleep(1.0)
 
 
 if __name__ == "__main__":
