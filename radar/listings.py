@@ -169,9 +169,11 @@ def watch(poll=3.0):
     Delta. Study result: the first minute is taken by bots (median +18%, KRW +24%); KRW listings
     still drifted +1.3% to +1.9% on average over the next hour for late entries (n=52, noisy)."""
     import alerts
-    uni = feeds.universe()
+    # Delta's own list only: Binance futures is unreachable from shared cloud IPs (see docs/HOSTING.md)
+    uni = [p["symbol"] for p in feeds.get(feeds.DELTA, "/products", contract_types="perpetual_futures")["result"]
+           if p.get("state", "live") == "live"]
     delta_by_coin = {}
-    for ds, bs, _ in uni:
+    for ds in uni:
         coin = ds[:-3] if ds.endswith("USD") else ds
         delta_by_coin[coin] = ds
         delta_by_coin[re.sub(r"^1000", "", coin)] = ds
