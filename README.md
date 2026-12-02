@@ -65,7 +65,7 @@ Telegram alerts: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` before starting
 
 Click **Deploy to Render** above. `render.yaml` sets up a free web service in **Frankfurt**. `server.py` runs the scanner and listing watcher, restarts them on crash, keeps the instance awake, and serves a status page.
 
-> ⚠️ **Never host in the US.** Binance futures returns HTTP 451 to US IPs, which rules out Streamlit Cloud, GitHub Actions and most free tiers. Frankfurt, Singapore, Tokyo and India all work.
+> ⚠️ **The scanner needs a clean IP of its own.** Binance futures returns 451 to US IPs (Streamlit Cloud, GitHub Actions, most free tiers). Render's shared IPs in Frankfurt and Singapore were tested on 2 Dec 2026: **99% of requests got 418 (IP banned by other tenants' bots)**. On Render, run only the listing watcher (`JOBS=listings`). Run the scanner on a home connection or a VPS with its own IP.
 
 Own Linux VM instead? `sudo bash deploy/setup.sh <BOT_TOKEN> <CHAT_ID>` installs systemd services.
 </details>
