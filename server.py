@@ -69,7 +69,7 @@ def supervise(name):
             return
         ran = time.time() - st["since"]
         log(f"{name} exited with code {code} after {ran:.0f}s")
-        STOP.wait(30 if ran > 300 else 120)
+        STOP.wait(30 if ran > 300 else 300)       # quick crash = likely a Binance ban: back off
 
 
 def keep_awake():

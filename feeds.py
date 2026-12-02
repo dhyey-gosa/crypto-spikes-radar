@@ -1,5 +1,6 @@
 """Public market data only. No API keys, no accounts, no orders. Standard library only."""
 import json
+import os
 import threading
 import time
 import urllib.error
@@ -10,6 +11,7 @@ DELTA = "https://api.india.delta.exchange/v2"
 BINANCE = "https://fapi.binance.com"
 BAR_S = 300
 _WEIGHT_CAP = 1800
+SHARED_EGRESS = os.environ.get("RENDER") == "true" or os.environ.get("SHARED_EGRESS") == "1"
 _pause_until = 0.0
 _lock = threading.Lock()
 
@@ -39,7 +41,12 @@ def get(base, path, tries=4, **params):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 418:
-                raise Banned("Binance temporarily banned this IP. Stop and wait before retrying.")
+                # On shared-egress hosts (Render) some outbound IPs are banned by other tenants' bots;
+                # a fresh connection can leave from a clean IP. On a home IP a 418 is ours: stop.
+                if not SHARED_EGRESS or attempt == tries - 1:
+                    raise Banned("Binance temporarily banned this IP. Stop and wait before retrying.")
+                time.sleep(1 + attempt)
+                continue
             if e.code == 429 and "binance" in base:
                 _pause(int(e.headers.get("Retry-After") or 60))   # Binance weight is per IP
             elif e.code == 429:
