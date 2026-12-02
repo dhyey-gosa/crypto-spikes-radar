@@ -24,6 +24,8 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", "10000"))
 JOBS = {"scanner": ["scanner.py", "--flow-only", "--quiet"], "listings": ["listings.py", "watch"]}
+# JOBS=listings (env) runs a subset, e.g. when this host's IPs are banned by Binance futures.
+JOBS = {k: v for k, v in JOBS.items() if k in os.environ.get("JOBS", ",".join(JOBS)).split(",")}
 LOG = collections.deque(maxlen=400)
 STATE = {name: {"proc": None, "starts": 0, "since": 0.0} for name in JOBS}
 BOOT = time.time()
