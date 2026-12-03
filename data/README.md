@@ -4,7 +4,7 @@ Every CSV here is produced by a script in [`radar/`](../radar). Times are IST (U
 
 | File | Rows | What it is | Made by |
 |---|---|---|---|
-| [`results_summary.csv`](results_summary.csv) | 29 | Every headline number in one table, with the test halves side by side | hand-collected from the studies |
+| [`results_summary.csv`](results_summary.csv) | 36 | Every headline number in one table, with the test halves side by side | hand-collected from the studies |
 | [`scorecard_2026-12-02_blasts.csv`](scorecard_2026-12-02_blasts.csv) | 13 | Each blast on 2 Dec 2026 and whether the watchlist had it beforehand | `python radar/scorecard.py` |
 | [`scorecard_2026-12-02_watchlist.csv`](scorecard_2026-12-02_watchlist.csv) | 16 | The top-20 list every hour that day and how many blasted within 4h | `python radar/scorecard.py` |
 | [`watchlist_latest.csv`](watchlist_latest.csv) | 60 | Latest top-20 for short / day / long blasts with model probability and key features | `python radar/export.py --live` |

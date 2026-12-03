@@ -183,3 +183,5 @@ The shape: price already stretching (wide range, 2+ jumps) while order flow stay
 - Trade-level P&L of PRIMED alerts (only blast odds measured so far)
 - Holder concentration and on-chain wallet flows
 - A live track record: run `scorecard.py` daily
+- A live track record of first-blast setups (`chop.py now`): the 5-6 tier rests on a few dozen events
+- A dump model, to give the ping-pong coins a direction

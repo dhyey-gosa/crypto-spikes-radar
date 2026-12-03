@@ -122,6 +122,9 @@ flowchart LR
 | **IN-FLOW #k** | The coin is rank *k* on the current watchlist. |
 | **FUT-HEAVY** | Futures volume is at least 10x spot volume, so the pump is driven by futures. |
 | **THIN-BOOK** | Little resting liquidity within ±1% of the price compared with recent volume. |
+| **Ping-pong** | The days after a blast: wide two-way swings, slow bleed, still on "top movers" lists, no direction. |
+| **First-blast setup** | A coin with no +30% rally in 7 days that lights 4+ of the 6 checklist conditions (5-6 is the strong tier). |
+| **JUST LIT** | The setup switched on within the last 12 hours. |
 
 ### What the model learned
 
@@ -206,6 +209,7 @@ radar/            source code; every file runs directly
   venues.py       cross-exchange open interest and futures/spot volume
   alerts.py       console, CSV, Telegram
   server.py       process supervisor and status page for hosting
+  chop.py         post-blast ping-pong, blast hours, pre-blast checklist (+ live `now`)
   backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py   research scripts
 models/           trained model files (JSON)
 data/             research results as CSV, documented in data/README.md
@@ -228,6 +232,9 @@ All in [`data/`](data), with every column explained in [`data/README.md`](data/R
 | `upbit_listings.csv` | 120 Upbit listing announcements and the price path after each |
 | `waves_trades.csv` | 6,565 ride-the-blast and fade-the-dump trades |
 | `delta_binance_gaps_7d.csv` | How far Delta Exchange prices stray from Binance, per coin |
+| `aftermath_by_day.csv` | 14 days after 310 blasts: range, volume, drift, movers-list share, second legs |
+| `blast_hours_ist.csv` | Blasts, peaks and chop swings by IST hour |
+| `checklist_*.csv` | The 8 pre-blast conditions and their out-of-sample pump and dump rates |
 | `scorecard_*.csv`, `watchlist_latest.csv` | Live watchlist snapshots and daily scorecards |
 
 ---
@@ -244,6 +251,9 @@ All in [`data/`](data), with every column explained in [`data/README.md`](data/R
 ## Roadmap
 
 - [ ] Trade-level backtest of PRIMED alerts
+- [ ] Live track record of first-blast setups (`chop.py now` logged hourly)
+- [ ] A dump model (-15% within 4h) so every coin gets a pump and a dump probability
+- [ ] Time-of-day weighting of alerts (13:30-15:30 and 19:30-21:30 IST)
 - [ ] Daily scorecard published automatically
 - [ ] Holder concentration and on-chain wallet flows as features
 - [ ] More listing sources (Bithumb, Coinbase)

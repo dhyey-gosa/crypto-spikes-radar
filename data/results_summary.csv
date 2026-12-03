@@ -28,3 +28,10 @@ microstructure,VPIN / absorption / compression / jumps added to v2,AUC change,0.
 live scorecard,2 Dec 2026 short blasts called (on list within 12h before),hit rate,8 of 11,,radar/scorecard.py,misses: MEME (Upbit listing) / SAHARA / MON
 live scorecard,2 Dec 2026 top-20 slots that blasted +15% within 4h,precision,7.0%,,radar/scorecard.py,vs 1.1% for all coins (6.3x)
 delta vs binance,5m close gap on bars where Delta traded,median,0.21%,,radar/gaps.py,62% of Delta 5m bars had no trade; >3% gap 28 times in 7 days
+post-blast aftermath,310 blasts: close vs peak on blast day / day +14,median,-16.7%,-23.0%,radar/chop.py aftermath,range elevated ~6 days (1.7x day +1); market-wide days 21-22 Aug excluded
+post-blast aftermath,share of hourly top-10 movers slots held by coins 1-14 days after a blast,share,42%,,radar/chop.py aftermath,those coins are 11% of coin-hours; next 24h +15% 34% / -15% 30%
+post-blast aftermath,fade an 8% 4h swing and hold 4h (post-blast / normal),avg per trade,-0.33%,-0.02%,radar/chop.py aftermath,after 0.15% cost; win 51% / 52%
+blast timing,blast bursts by IST hour,lift,x1.7-1.8 at 13:30-14:30,x1.95 at 19:30,radar/chop.py timing,00:30-09:30 IST x0.4-0.85; Fri x1.23 Wed x0.68
+checklist,all 8 conditions lit: +15% / -15% within 4h,rate,17.2%,16.1%,radar/chop.py checklist,last 60 days out of sample; no direction
+checklist,first blast (no rally 7d) 5 of 6 lit: +15% / -15% within 4h,rate,5.18%,0.38%,radar/chop.py checklist,base 0.21%; 521 coin-hours (2h step); small sample
+checklist,first blast (no rally 7d) 6 of 6 lit: +15% / -15% within 4h,rate,8.28%,0.00%,radar/chop.py checklist,169 coin-hours; small sample
