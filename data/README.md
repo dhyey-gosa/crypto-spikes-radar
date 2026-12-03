@@ -18,7 +18,7 @@ Every CSV here is produced by a script in [`radar/`](../radar). Times are IST (U
 | [`blast_hours_ist.csv`](blast_hours_ist.csv) | 24 | Blast bursts, blast peaks and chop swings by IST hour, with lift vs a flat 1/24 | `python radar/chop.py timing` |
 | [`checklist_rules.csv`](checklist_rules.csv) | 8 | The 8 pre-blast conditions and their thresholds (learned on the first 110 days) | `python radar/chop.py checklist` |
 | [`checklist_test.csv`](checklist_test.csv) | 9 | Pump and dump rates by number of conditions lit, last 60 days (out of sample) | same |
-| [`v3_results.csv`](v3_results.csv) | 16 | The year-long v3 test: what the HOT state means, every trading rule at Delta prices, Delta liquidity | `python radar/lab.py report` / `exits`, `python radar/trigger.py` |
+| [`v3_results.csv`](v3_results.csv) | 20 | The year-long v3 test: what the HOT state means, every trading rule at Delta prices, Delta liquidity | `python radar/lab.py report` / `exits`, `python radar/trigger.py` |
 | [`checklist_first_blast.csv`](checklist_first_blast.csv) | 7 | Same, only for coins with no +30% rally in the last 7 days | same |
 
 ## Column notes

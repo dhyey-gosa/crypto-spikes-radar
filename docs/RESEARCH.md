@@ -228,15 +228,25 @@ Four other exits (wider stops, trailing, up to 48h) were all negative too. **Stu
 
 Median Delta coin: about $28,000 of volume a day. Coins above $150k a day: 52 of 199. Above $1M: 22. A blast on a coin you cannot get filled on is not a trade, so the tracker flags those as thin and every test above skips them.
 
+## 17. Does the order book or trader positioning give the direction? (`book_hist.py`, `direction.py`)
+
+Binance's public archive has a year of order-book depth (USD within 1% to 5% of the price, every 30 seconds) and trader positioning (top-trader long/short by accounts and by positions, all-account long/short, taker buy/sell ratio, every 5 minutes). Downloaded for the 7,971 coin-days around every hot signal: 42,794 hot coin-hours, 194 coins. Question: within 24h, does +15% or -15% come first?
+
+- **One feature at a time, the tilts are small.** Up came first 56% of the time overall. Top traders most long: 60% vs 51% when least long. Takers buying over 4h: 61% vs 53%. More bids than asks within 5%: 59% vs 53%.
+- **As a model, the new data adds almost nothing.** Walk-forward over 8 months, a direction model on what we already had scores AUC 0.560. Adding all 26 book and positioning features: 0.566. A coin flip is 0.50.
+- **Trading the calls at Delta prices** (0.32% cost, funding on): buying the 15% most "up" loses 0.2% to 0.6% per trade (3 of 7 months at best). Shorting the 15% most "down" makes 0.2% to 0.55% per trade (4-5 of 7 months).
+
+So direction is slightly predictable, not tradeably so on the long side, and the same faint short lean from study 14 shows up a third time. Limits of this test: the archive's finest depth band is 1%, and it has no liquidations. [`recorder.py`](../radar/recorder.py) captures both at finer grain going forward, but this result is a reason to expect little from them.
+
 ## What this means
 
 1. The radar is an **attention tool**: it tells you which few coins will move hard in the next day and which "top movers" are dead chop. That part is real and stable month to month.
-2. **No mechanical rule tested here makes money on Delta after costs**: not buying signals, not the checklist, not shorting, not following breakouts. Rules that looked good did so on 30-60 days.
+2. **No mechanical rule tested here makes money on Delta after costs**: not buying signals, not the checklist, not shorting, not following breakouts, not order-book or positioning signals. Rules that looked good did so on 30-60 days.
 3. If you trade these coins, the direction call is yours, costs and stop fills decide the outcome, and size should assume that.
 
 ## Not done yet
 
-- **Direction from the order book and liquidations.** No exchange serves history for either, so [`radar/recorder.py`](../radar/recorder.py) records them going forward (started 3 Dec 2026): every Binance liquidation, plus once-a-minute depth within 0.1% to 2% of the price on both Binance and Delta for the Delta-liquid coins. It needs 2-3 months before a test like study 14 means anything.
+- **Liquidations and fine-grained depth.** Study 17 tested the archived order book (1% bands) and positioning: almost no direction in them. Liquidations have no archive, and neither does depth closer than 1% or Delta's own book, so [`radar/recorder.py`](../radar/recorder.py) records those going forward (started 3 Dec 2026). It needs 2-3 months before a test means anything.
 
 - Trade-level P&L of PRIMED alerts (only blast odds measured so far). Given studies 14-15, expect it to need a year of order-book data before it can be trusted
 - Holder concentration and on-chain wallet flows

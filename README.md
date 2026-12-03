@@ -173,6 +173,8 @@ Trained on 2 years of hourly data for all 522 Binance perps (3.66 million coin-h
 | Buy first-blast checklist setups (5+ of 6) | -0.03% | 4 of 11 |
 | Short when dump odds lead (funding included) | +0.3% (negative if stops fill 2% worse) | 6 of 11 |
 | Buy 5-minute breakouts, with or without the model | -0.4% to -0.5% | 1 of 11 |
+| Direction model with a year of order-book depth and top-trader positioning: buy its "up" calls | -0.2% to -0.6% | 1-3 of 7 |
+| Same model: short its "down" calls | +0.2% to +0.55% | 4-5 of 7 |
 
 Only **52 of Delta's 199 coins** trade $150k or more a day on Delta (median: $28k), so most "blasts" there cannot be traded at size.
 
@@ -250,6 +252,7 @@ radar/            source code; every file runs directly
   tracker.py      v3 live tracker for Delta: HOT / CHOP / QUIET, liquidity flags, paper trades
   lab.py, lab_report.py   v3: 2-year panel, boosted trees, walk-forward, Delta-price trade tests
   trigger.py, m5.py       v3: 5-minute trigger study
+  direction.py, book_hist.py   v3: order-book depth and positioning history vs direction
   delta_hist.py   Delta Exchange's own hourly candles
   recorder.py     records liquidations (WebSocket) and order-book depth on Binance and Delta, every minute
   backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py   research scripts
@@ -296,7 +299,8 @@ All in [`data/`](data), with every column explained in [`data/README.md`](data/R
 
 - [x] A year-long, Delta-priced test of every trading rule (none survived; see Results)
 - [x] Recorder for liquidations and order-book depth (`radar/recorder.py`)
-- [ ] After 2-3 months of recordings: retest direction with book and liquidation features
+- [x] Direction test on a year of archived order-book depth and positioning (adds almost nothing: AUC 0.560 to 0.566)
+- [ ] After 2-3 months of recordings: retest with liquidations and sub-1% depth
 - [ ] Trade-level backtest of PRIMED alerts
 - [ ] Forward paper record (`tracker.py --loop --triggers` logs it automatically)
 - [ ] A dump model (-15% within 4h) so every coin gets a pump and a dump probability

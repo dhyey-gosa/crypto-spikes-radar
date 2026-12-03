@@ -15,3 +15,7 @@ ranking,AUC up4 / dn4 / up24 / dn24,AUC,0.92 / 0.94,0.88 / 0.90,radar/lab.py rep
 5m trigger,"same, only on HOT coins",per trade,-0.43%,1 of 11 months,radar/trigger.py,"n=1247; the first 20 coins alone showed +0.40%, 9 of 11"
 5m trigger,"short on 24h-low break, HOT coins, stop 4% target 12% 4h",per trade,-0.41%,4 of 11 months,radar/trigger.py,n=427
 delta,Delta coins with >= $150k of Delta volume a day,count,52 of 199,median $28k/day,radar/delta_hist.py,22 coins above $1M/day
+direction,"which comes first within 24h, +15% or -15%: model on existing features",AUC,0.560,,radar/direction.py,"42,794 hot coin-hours, 194 coins, 8 walk-forward months; 0.50 = coin flip"
+direction,same plus a year of order-book depth and trader positioning,AUC,0.566,,radar/direction.py,26 added features; top traders most long: up first 60% vs 51%
+direction,buy the 15% most 'up' calls at Delta prices (three exits),per trade,-0.21% to -0.61%,1-3 of 7 months,radar/direction.py,cost 0.32%
+direction,"short the 15% most 'down' calls, funding included (three exits)",per trade,+0.16% to +0.55%,4-5 of 7 months,radar/direction.py,"n about 1,000-1,200"
