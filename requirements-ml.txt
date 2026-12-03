@@ -1,0 +1,5 @@
+# Only for the v3 model (radar/lab.py, radar/tracker.py). Everything else is standard library.
+numpy
+pandas
+# training only (the tracker scores with plain JSON trees):
+xgboost

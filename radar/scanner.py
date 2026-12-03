@@ -8,6 +8,8 @@ Coins listed on Binance futures are read from Binance (deeper volume, taker spli
 interest). The rest use Delta's own candles. Public endpoints only, no keys, no orders.
 """
 import argparse
+import json
+import os
 import statistics as st
 import sys
 import threading
@@ -25,6 +27,12 @@ FLOW = {"rank": {}, "T": 0, "model": "v2"}   # hourly loaded-gun watchlist: Bina
 
 def build_flow(universe, T):
     """{binance_symbol: rank} for the top 20. v2 = edge2 short-blast model (default), v1 = edge.py."""
+    if FLOW["model"] == "v3":                          # written every hour by tracker.py --loop
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cache", "priority.json")
+        j = json.load(open(path))
+        if time.time() - j["T"] > 3 * 3600:
+            raise RuntimeError("cache/priority.json is stale: is tracker.py --loop running?")
+        return j["rank"]
     if FLOW["model"] == "v1":
         top, _ = edge.live_watchlist(sorted({b for _, b, _ in universe if b}), T)
         return {s: k for k, s, _ in top}
@@ -195,8 +203,9 @@ def main():
                     help="only alert when futures volume >= 10x spot (or no spot market)")
     ap.add_argument("--flow-only", action="store_true",
                     help="only WATCH/EARLY alerts on coins in the hourly top-20 watchlist")
-    ap.add_argument("--flow-model", choices=["v2", "v1"], default="v2",
-                    help="v2: 180-day trained blast model (default); v1: the 30-day percentile list")
+    ap.add_argument("--flow-model", choices=["v2", "v1", "v3"], default="v2",
+                    help="v2: 180-day trained blast model (default); v1: the 30-day percentile list; "
+                         "v3: the priority list written by tracker.py --loop")
     a = ap.parse_args()
     FLOW["model"] = a.flow_model
     universe, loaded, last_alert = [], 0, {}

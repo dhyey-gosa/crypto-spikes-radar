@@ -1,0 +1,17 @@
+area,test,metric,value,second_value,source,notes
+ranking,HOT state (top 10% of pump+dump odds): moved 15%+ within 24h,share,57.8%,8.0% when not hot,radar/lab.py walk + report,liquid Delta coins; 11 unseen months; each month 46-76%
+ranking,HOT: reached +15% / reached -15% within 24h,share,33.2%,31.2%,radar/lab.py,direction is close to a coin flip
+ranking,HOT top 1%: moved 15%+ within 24h,share,90.8%,,radar/lab.py,"+15% 55%, -15% 59%"
+ranking,PUMP lean among HOT: +15% / -15% within 24h,share,29.1%,20.9%,radar/lab.py,DUMP lean: 34.0% / 38.6%
+ranking,AUC up4 / dn4 / up24 / dn24,AUC,0.92 / 0.94,0.88 / 0.90,radar/lab.py report,liquid Delta coins
+"long, hourly","buy top 0.2% by edge score, +30/-10 24h, Delta prices",per trade,+0.21%,6 of 11 months,radar/lab.py exits,n=284; with 0.5% more slippage -0.77% (trail exit)
+"long, hourly","buy top 0.2%, stop 8% trail 20% 72h",per trade,-0.27%,4 of 11 months,radar/lab.py exits,n=293; 263 of them were coins that blasted in the last 48h
+"long, hourly","old checklist 5+/6 on quiet coins, +30/-10 24h",per trade,-0.03%,4 of 11 months,radar/lab.py report,n=854; the +70% in study 13's follow-up was Oct-Nov 2026 only
+"long, hourly","quiet coins only, top 0.2% by edge",per trade,+0.03%,6 of 11 months,explore,n=213
+"long, hourly","all 522 Binance coins, top 0.05% up24, Binance prices, cost 0.15%",per trade,+1.05%,9 of 11 months,explore,n=590; not tradable on Delta as such
+"short, hourly","short top 1% by dump minus pump odds, +30/-10 24h, funding included",per trade,+0.26%,6 of 11 months,shorts,n=1008; random short -0.24%; stops filling 2% worse: -0.86%
+"short, hourly","short top 0.2%, stop 8% trail 20% 72h",per trade,+0.61%,8 of 11 months,shorts,n=341; worst trade -14%
+5m trigger,"long on 24h-high break + volume surge, no gate, stop 4% target 12% 4h",per trade,-0.49%,1 of 11 months,radar/trigger.py,"n=3742, 165 coins"
+5m trigger,"same, only on HOT coins",per trade,-0.43%,1 of 11 months,radar/trigger.py,"n=1247; the first 20 coins alone showed +0.40%, 9 of 11"
+5m trigger,"short on 24h-low break, HOT coins, stop 4% target 12% 4h",per trade,-0.41%,4 of 11 months,radar/trigger.py,n=427
+delta,Delta coins with >= $150k of Delta volume a day,count,52 of 199,median $28k/day,radar/delta_hist.py,22 coins above $1M/day

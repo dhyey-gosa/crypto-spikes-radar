@@ -178,9 +178,65 @@ The shape: price already stretching (wide range, 2+ jumps) while order flow stay
 
 - **Lead time:** 75% of test blasts had 4+ conditions lit somewhere in the 24h before the 4h window, usually the whole 24h, because most blasts are second legs of coins already in ping-pong.
 
+## 14. More data, a stronger model, and the test that mattered (`lab.py`)
+
+Everything above used 180 days and often judged rules on 30-60 days. This study rebuilt the pipeline to find out what survives a full year.
+
+- **Data:** 730 days of hourly bars, open interest, funding and cross-venue volume for all 522 Binance USDT perps (`hist.py 730 --all`), plus Delta Exchange's own hourly candles for its 199 coins (`delta_hist.py`).
+- **Rows:** 3.66 million coin-hours, 67 features, about 23,000 pump examples (the 180-day set had about 2,900).
+- **Model:** gradient-boosted trees (xgboost), one model each for pump +15%/4h, dump -15%/4h, pump +30%/24h, dump -20%/24h, and "+30% before -10%".
+- **Test:** 12 thirty-day folds. Each fold is predicted by a model trained only on data that ended 72 hours earlier. Signal thresholds come from the previous fold.
+- **Trades are simulated on Delta's own candles**, only when the coin had at least $150k of Delta volume in the last 24h, with 0.32% cost per trade (taker fee both ways, 18% GST, 0.2% slippage) and funding on shorts.
+
+**What works: finding where the move will be** (liquid Delta coins, 11 unseen months)
+
+| State | Moved 15%+ within 24h | Reached +15% | Reached -15% |
+|---|---|---|---|
+| HOT (top 10% of pump + dump odds) | **57.8%** | 33.2% | 31.2% |
+| HOT, top 1% | **90.8%** | 55.2% | 59.0% |
+| Not hot | 8.0% | 5.5% | 2.7% |
+| Chop (blast in the last 14 days, not hot) | 15.4% | 10.6% | 5.2% |
+| Quiet | 5.1% | 3.4% | 1.7% |
+
+The HOT rate was between 46% and 76% in every one of the 11 months. AUC: 0.92 (pump 4h), 0.94 (dump 4h), 0.88 (pump 24h), 0.90 (dump 24h).
+
+**What does not work: direction**
+
+- The model's lean is a weak tilt. PUMP lean: +15% 29% vs -15% 21%. DUMP lean: 34% vs 39%.
+- **Buying the top 0.2% by edge score:** +0.21% per trade with +30/-10 (6 of 11 months), -0.27% with a trailing exit (4 of 11). 263 of 293 of those signals were coins that had blasted in the last 48 hours, and their next day was a coin flip.
+- **The checklist from study 13:** -0.03% per trade over 854 trades, positive in 4 of 11 months. The "+70% in 9 weeks" follow-up came from October and November 2026 only.
+- **Quiet coins only:** +0.03% per trade (n=213).
+- **Shorting when dump odds lead:** +0.26% per trade with funding (n=1008, 6 of 11 months); a random short made -0.24%. It turns negative if stop-outs fill 2% worse or costs rise 0.5%.
+- **On all 522 Binance coins** at Binance prices and 0.15% cost, the top 0.05% by pump odds made +1.05% per trade (9 of 11 months). The edge is small and does not carry to Delta's thinner, costlier subset.
+
+All rows: [`v3_results.csv`](../data/v3_results.csv).
+
+## 15. Does the 5-minute tape give the direction? (`m5.py`, `trigger.py`)
+
+A year of 5-minute bars for the 165 coins that are ever liquid on Delta. Trigger: close beyond the prior 24h high (long) or low (short), 2% in 15 minutes, 15-minute volume 3x normal, takers on the same side. 10,462 triggers. Each is traded with and without the hourly model as a gate.
+
+| Rule (stop 4%, target 12%, 4h) | Trades | Per trade | Months positive |
+|---|---|---|---|
+| Long every breakout | 3,742 | -0.49% | 1 of 11 |
+| Long breakouts on HOT coins | 1,247 | -0.43% | 1 of 11 |
+| Long breakouts on coins that are not hot | 2,576 | -0.52% | 1 of 11 |
+| Short breakdowns on HOT coins | 427 | -0.41% | 4 of 11 |
+
+Four other exits (wider stops, trailing, up to 48h) were all negative too. **Study 1's "+0.7% per trade on watchlist coins" came from 30 days; it does not hold over a year.** A warning about small samples from this very study: on the first 20 coins downloaded, the HOT gate showed +0.40% per trade and 9 of 11 months. With all 165 coins it was -0.43%.
+
+## 16. Delta Exchange liquidity
+
+Median Delta coin: about $28,000 of volume a day. Coins above $150k a day: 52 of 199. Above $1M: 22. A blast on a coin you cannot get filled on is not a trade, so the tracker flags those as thin and every test above skips them.
+
+## What this means
+
+1. The radar is an **attention tool**: it tells you which few coins will move hard in the next day and which "top movers" are dead chop. That part is real and stable month to month.
+2. **No mechanical rule tested here makes money on Delta after costs**: not buying signals, not the checklist, not shorting, not following breakouts. Rules that looked good did so on 30-60 days.
+3. If you trade these coins, the direction call is yours, costs and stop fills decide the outcome, and size should assume that.
+
 ## Not done yet
 
-- Trade-level P&L of PRIMED alerts (only blast odds measured so far)
+- Trade-level P&L of PRIMED alerts (only blast odds measured so far). Given studies 14-15, expect it to need a year of order-book data before it can be trusted
 - Holder concentration and on-chain wallet flows
 - A live track record: run `scorecard.py` daily
 - A live track record of first-blast setups (`chop.py now`): the 5-6 tier rests on a few dozen events

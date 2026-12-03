@@ -17,8 +17,9 @@ import venues
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
-HIST = os.path.join(ROOT, "cache", "hist")
+HIST = os.environ.get("HIST_DIR") or os.path.join(ROOT, "cache", "hist")
 H = 3600
+SKIP_BITGET = os.environ.get("HIST_SKIP_BITGET") == "1"   # 200 bars a page: half of all requests on long histories
 
 
 def _pages_forward(fetch, start, end, step_hours):
@@ -106,10 +107,10 @@ def fetch_one(sym, start, end):
         "oi_bybit": bybit_oi(n["bybit_linear"], first, end) if n["bybit_linear"] else {},
         "funding": funding(sym, first, end),
         "fut_bybit": bybit_qv("linear", n["bybit_linear"], first, end) if n["bybit_linear"] else {},
-        "fut_bitget": bitget_qv("fut", n["bitget_fut"], first, end) if n["bitget_fut"] else {},
+        "fut_bitget": bitget_qv("fut", n["bitget_fut"], first, end) if n["bitget_fut"] and not SKIP_BITGET else {},
         "spot_binance": binance_spot_qv(n["binance_spot"], first, end) if n["binance_spot"] else {},
         "spot_bybit": bybit_qv("spot", n["bybit_spot"], first, end) if n["bybit_spot"] else {},
-        "spot_bitget": bitget_qv("spot", n["bitget_spot"], first, end) if n["bitget_spot"] else {},
+        "spot_bitget": bitget_qv("spot", n["bitget_spot"], first, end) if n["bitget_spot"] and not SKIP_BITGET else {},
     }
     tmp = path + ".tmp"
     with open(tmp, "w") as fh:
@@ -150,7 +151,8 @@ def update_one(sym, days=180):
 
 
 def main():
-    days = int(sys.argv[1]) if len(sys.argv) > 1 else 180
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    days = int(args[0]) if args else 180
     os.makedirs(HIST, exist_ok=True)
     end = int(time.time()) // H * H
     start = end - days * 86400
@@ -161,7 +163,14 @@ def main():
     info = feeds.get(feeds.BINANCE, "/fapi/v1/exchangeInfo")
     onboard = {s["symbol"]: s["onboardDate"] // 1000 for s in info["symbols"] if s.get("onboardDate")}
     meta = {"end": end, "start": start, "tags": {b: tags.get(ds, []) for ds, b, _ in uni if b},
-            "onboard": {b: onboard.get(b) for _, b, _ in uni if b}}
+            "onboard": {b: onboard.get(b) for _, b, _ in uni if b}, "delta": syms}
+    if "--all" in sys.argv:                            # every Binance USDT perp: more blasts to learn from
+        allp = sorted(s["symbol"] for s in info["symbols"] if s.get("contractType") == "PERPETUAL"
+                      and s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING")
+        meta["onboard"].update({s: onboard.get(s) for s in allp})
+        for s in allp:
+            meta["tags"].setdefault(s, [])
+        syms = sorted(set(syms) | set(allp))
     with open(os.path.join(HIST, "_meta.json"), "w") as fh:
         json.dump(meta, fh)
     venues.listings()
