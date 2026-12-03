@@ -34,3 +34,14 @@ Every CSV here is produced by a script in [`radar/`](../radar). Times are IST (U
 **Aftermath**: `range_x_normal` and `volume_x_normal` compare that day with the median day of the 14 days before the blast. `efficiency` = abs(net move) / sum of abs(hourly moves); 1 is a straight line, normal coins sit near 0.15. `pct_on_movers_list` = share of blasts whose abs 24h change was ≥10% at that day's close.
 
 **Checklist**: a coin-hour "lights" a condition when the feature falls in the range in `checklist_rules.csv`. `pump_15pct_4h` / `dump_15pct_4h` = share that reached +15% / -15% within the next 4 hours.
+
+## Recorded data (`rec/`, not in git)
+
+`python radar/recorder.py` writes one CSV per UTC day per stream and gzips finished days. Missing minutes mean the recorder was not running; nothing is filled in.
+
+| Stream | One row is | Columns |
+|---|---|---|
+| `liquidations` | one forced liquidation on Binance futures (all coins) | `ts_ms`, `symbol`, `liquidated` (long or short), `price`, `qty`, `usd` |
+| `book_binance`, `book_delta` | one coin, once a minute | `mid`, `spread`, `bid_X` / `ask_X` = USD resting within X of the mid (0.001 = 0.1%), `bid_reach` / `ask_reach` = how far the fetched levels go (a band wider than the reach is a lower bound), best bid/ask size in USD |
+| `delta_tickers` | one Delta perp, once a minute | `mark`, best bid/ask and sizes, `oi_usd`, `turnover_usd`, `funding` |
+| `oi_binance` | one coin, every 5 minutes | `open_interest` in coins |

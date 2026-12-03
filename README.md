@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-29%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-32%20passing-brightgreen)
 
 Some small coins jump 15-100% in a few hours, often overnight. This project watches about 200 perpetual futures markets and tries to flag those moves **before or as they start**. It does this with four independent signals:
 
@@ -85,6 +85,9 @@ python radar/chop.py now             # first-blast setups + coins stuck in post-
 # v3 tracker for Delta Exchange India (needs: pip install numpy pandas)
 python radar/tracker.py              # HOT / CHOP / QUIET for every Delta coin, with Delta liquidity
 python radar/tracker.py --loop       # every hour
+
+# record liquidations and order-book depth (no history exists for these; leave it running)
+python radar/recorder.py             # writes rec/ ; `python radar/recorder.py status` shows coverage
 python radar/scanner.py --flow-only  # live alerts, refreshed every 5 minutes (Ctrl+C to stop)
 python radar/listings.py watch       # exchange listing alerts, in a second terminal
 ```
@@ -248,6 +251,7 @@ radar/            source code; every file runs directly
   lab.py, lab_report.py   v3: 2-year panel, boosted trees, walk-forward, Delta-price trade tests
   trigger.py, m5.py       v3: 5-minute trigger study
   delta_hist.py   Delta Exchange's own hourly candles
+  recorder.py     records liquidations (WebSocket) and order-book depth on Binance and Delta, every minute
   backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py   research scripts
 models/           trained model files (JSON)
 data/             research results as CSV, documented in data/README.md
@@ -291,7 +295,8 @@ All in [`data/`](data), with every column explained in [`data/README.md`](data/R
 ## Roadmap
 
 - [x] A year-long, Delta-priced test of every trading rule (none survived; see Results)
-- [ ] Record order-book and liquidation data forward (no history exists) and retest direction with it
+- [x] Recorder for liquidations and order-book depth (`radar/recorder.py`)
+- [ ] After 2-3 months of recordings: retest direction with book and liquidation features
 - [ ] Trade-level backtest of PRIMED alerts
 - [ ] Forward paper record (`tracker.py --loop --triggers` logs it automatically)
 - [ ] A dump model (-15% within 4h) so every coin gets a pump and a dump probability

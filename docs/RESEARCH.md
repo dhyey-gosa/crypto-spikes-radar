@@ -236,6 +236,8 @@ Median Delta coin: about $28,000 of volume a day. Coins above $150k a day: 52 of
 
 ## Not done yet
 
+- **Direction from the order book and liquidations.** No exchange serves history for either, so [`radar/recorder.py`](../radar/recorder.py) records them going forward (started 3 Dec 2026): every Binance liquidation, plus once-a-minute depth within 0.1% to 2% of the price on both Binance and Delta for the Delta-liquid coins. It needs 2-3 months before a test like study 14 means anything.
+
 - Trade-level P&L of PRIMED alerts (only blast odds measured so far). Given studies 14-15, expect it to need a year of order-book data before it can be trusted
 - Holder concentration and on-chain wallet flows
 - A live track record: run `scorecard.py` daily
