@@ -175,6 +175,7 @@ Trained on 2 years of hourly data for all 522 Binance perps (3.66 million coin-h
 | Buy 5-minute breakouts, with or without the model | -0.4% to -0.5% | 1 of 11 |
 | Direction model with a year of order-book depth and top-trader positioning: buy its "up" calls | -0.2% to -0.6% | 1-3 of 7 |
 | Same model: short its "down" calls | +0.2% to +0.55% | 4-5 of 7 |
+| Published ideas: daily reversal, momentum, funding extremes, fading 40% movers, token unlocks ([study 18](docs/RESEARCH.md#18-direction-ideas-from-the-research-literature-factorspy-unlockspy-lagpy)) | none holds up | |
 
 Only **52 of Delta's 199 coins** trade $150k or more a day on Delta (median: $28k), so most "blasts" there cannot be traded at size.
 
@@ -253,6 +254,7 @@ radar/            source code; every file runs directly
   lab.py, lab_report.py   v3: 2-year panel, boosted trees, walk-forward, Delta-price trade tests
   trigger.py, m5.py       v3: 5-minute trigger study
   direction.py, book_hist.py   v3: order-book depth and positioning history vs direction
+  factors.py, unlocks.py, lag.py   published direction ideas: reversal, funding, unlocks, Binance-to-Delta lag
   delta_hist.py   Delta Exchange's own hourly candles
   recorder.py     records liquidations (WebSocket) and order-book depth on Binance and Delta, every minute
   backtest.py, edge.py, orderflow.py, waves.py, gaps.py, export.py   research scripts

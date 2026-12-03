@@ -238,6 +238,24 @@ Binance's public archive has a year of order-book depth (USD within 1% to 5% of 
 
 So direction is slightly predictable, not tradeably so on the long side, and the same faint short lean from study 14 shows up a third time. Limits of this test: the archive's finest depth band is 1%, and it has no liquidations. [`recorder.py`](../radar/recorder.py) captures both at finer grain going forward, but this result is a reason to expect little from them.
 
+## 18. Direction ideas from the research literature (`factors.py`, `unlocks.py`, `lag.py`)
+
+Ideas with published support, each tested here. Trades are at Delta prices on Delta-liquid coins, 0.32% cost, funding included, over 2 years (25 thirty-day blocks) unless noted.
+
+| Idea (source) | Rule | Per trade | Months positive |
+|---|---|---|---|
+| Daily reversal ([Up or down?](https://ideas.repec.org/a/eee/finana/v78y2021ics1057521921002349.html), [CERGE-EI WP 730](https://www.cerge-ei.cz/pdf/wp/Wp730.pdf)) | buy the day's worst 10%, hold 24h | -0.75% | 8 of 25 |
+| | short the day's best 10%, hold 24h | -0.09% | 13 of 25 |
+| Momentum | buy the day's best 10% | -0.49% | 6 of 25 |
+| Negative funding means a squeeze | buy when funding ≤ -0.1% | -0.97% | 4 of 25 |
+| Positive funding means crowded longs | short when funding ≥ +0.1% | +0.39% (n=289) | 12 of 20 |
+| Fade the blast | short coins up 40%+ in 24h, 10% stop | +1.14% (n=788, t=2.0) | 17 of 25 |
+
+- **The fade does not hold up.** On all 522 Binance coins the same rule makes +0.07% (n=3,326, 12 of 25 months). Checking every hour instead of every 4 hours cuts the Delta result to +0.42%. Stop-outs filling 2% worse take it to zero.
+- **Negative funding is a bearish sign here, not a squeeze signal.** Buying it lost about 1% per trade in 21 of 25 months.
+- **Token unlocks** ([Keyrock's 16,000-event study](https://keyrock.com/from-locked-to-liquidity-what-16000-token-unlocks-teach-us/) reports about 90% are negative). 262 cliff unlocks on 57 of our coins: coins fell 10.4% over the 30 days before, but the median coin fell about as much (+1.2% vs market, t=1.0). Unlocks of 5%+ of supply: 2.8% worse than the market over the prior 14-30 days, down in 62-68% of cases, n=58, t about -1.0. A lean, not a signal.
+- **Does Delta lag Binance?** ([Binance leads Hyperliquid by about 700 ms](https://arrakis.finance/blog/crypto-price-discovery).) 12 minutes of live best bid/ask on Delta's 20 busiest coins: on 24 Binance jumps of 0.25%+ within a second, Delta's mid took a median 0.97 s to cover half the jump, and in 38% of cases had not after 10 s. But buying Delta's quote at the jump and marking it at Binance's new price left -0.04% after fees (median; positive in 42%). The direction is known a second early; Delta's spread and fees are wider than the gap. 24 jumps is a small sample, and Delta's public feed sent 100x fewer updates than Binance's, so part of the lag may be the feed.
+
 ## What this means
 
 1. The radar is an **attention tool**: it tells you which few coins will move hard in the next day and which "top movers" are dead chop. That part is real and stable month to month.
