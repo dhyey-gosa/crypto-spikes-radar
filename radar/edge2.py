@@ -469,6 +469,9 @@ def combo(top=20):
                 print(f"  {name:9} {where:3} {tier:11} " + "   ".join(cells))
 
 
+LAST_ROWS = {}
+
+
 def live_rank(top=20, workers=12):
     """Update the hourly cache for every coin, then rank coins at the last closed hour with the
     same feature code the model was trained on. Returns {label: [(rank, sym, prob, row)]}."""
@@ -508,6 +511,7 @@ def live_rank(top=20, workers=12):
         rallies_by_sym[s] = rallies
         if rows and rows[-1]["T"] == T:
             rows_by_sym[s] = [rows[-1]]
+            LAST_ROWS[s] = rows[-13:]              # last 12h of feature rows, for chop.py now
     add_market(rows_by_sym, rallies_by_sym, meta["tags"])
     now = [dict(rs[0], sym=s) for s, rs in rows_by_sym.items()]
     out = {}

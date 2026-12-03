@@ -14,6 +14,11 @@ Every CSV here is produced by a script in [`radar/`](../radar). Times are IST (U
 | [`upbit_listings.csv`](upbit_listings.csv) | 120 | Upbit new-listing announcements with the price path on Binance futures | `python radar/listings.py fetch`, then `export.py` |
 | [`waves_trades.csv`](waves_trades.csv) | 6,565 | Ride-the-blast and fade-the-dump trades over 180 days | `python radar/waves.py`, then `export.py` |
 | [`delta_binance_gaps_7d.csv`](delta_binance_gaps_7d.csv) | 199 | Per coin: how far Delta's price strays from Binance | `python radar/gaps.py` |
+| [`aftermath_by_day.csv`](aftermath_by_day.csv) | 16 | The day before, the blast day and 14 days after 310 blasts: range, volume, drift, movers-list share, second legs | `python radar/chop.py aftermath` |
+| [`blast_hours_ist.csv`](blast_hours_ist.csv) | 24 | Blast bursts, blast peaks and chop swings by IST hour, with lift vs a flat 1/24 | `python radar/chop.py timing` |
+| [`checklist_rules.csv`](checklist_rules.csv) | 8 | The 8 pre-blast conditions and their thresholds (learned on the first 110 days) | `python radar/chop.py checklist` |
+| [`checklist_test.csv`](checklist_test.csv) | 9 | Pump and dump rates by number of conditions lit, last 60 days (out of sample) | same |
+| [`checklist_first_blast.csv`](checklist_first_blast.csv) | 7 | Same, only for coins with no +30% rally in the last 7 days | same |
 
 ## Column notes
 
@@ -24,3 +29,7 @@ Every CSV here is produced by a script in [`radar/`](../radar). Times are IST (U
 **Order flow**: `depth_vol` = USD resting within ±1% of mid divided by the last hour's volume (under 0.083 = thin). `ask_change_vs_6h` / `bid_change_vs_6h` = last hour's depth vs the previous 6 hours (under 0.9 = draining). `blast_next_4h` = +15% within 4 hours.
 
 **Upbit listings**: moves are relative to the close of the minute before the announcement.
+
+**Aftermath**: `range_x_normal` and `volume_x_normal` compare that day with the median day of the 14 days before the blast. `efficiency` = abs(net move) / sum of abs(hourly moves); 1 is a straight line, normal coins sit near 0.15. `pct_on_movers_list` = share of blasts whose abs 24h change was ≥10% at that day's close.
+
+**Checklist**: a coin-hour "lights" a condition when the feature falls in the range in `checklist_rules.csv`. `pump_15pct_4h` / `dump_15pct_4h` = share that reached +15% / -15% within the next 4 hours.

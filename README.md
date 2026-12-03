@@ -77,6 +77,7 @@ cd crypto-spikes-radar
 mkdir -p cache && tar -xzf deploy/hist.tar.gz -C cache
 
 python radar/edge2.py now            # which coins are loaded right now
+python radar/chop.py now             # first-blast setups + coins stuck in post-blast ping-pong
 python radar/scanner.py --flow-only  # live alerts, refreshed every 5 minutes (Ctrl+C to stop)
 python radar/listings.py watch       # exchange listing alerts, in a second terminal
 ```
@@ -149,6 +150,10 @@ All numbers are **out of sample**: the model was tested on months it never saw, 
 | WATCH/EARLY alerts on watchlist coins | **Positive in all 8 test cells**, about +0.7% per trade after costs |
 | The same alerts on other coins | Flat to negative |
 | Buying watchlist coins blind | **Loses**: these coins dump as hard as they pump |
+| First-blast checklist (quiet coin, 5-6 of 6 conditions) | +15% in 4h **5.2-8.3%** vs -15% **0.0-0.4%** (base 0.2%). Small sample |
+| All 8 checklist conditions (post-blast coins) | +15% 17.2% vs -15% 16.1%: wild, **no direction** |
+
+**After a blast** ([study](docs/RESEARCH.md#11-after-the-blast-the-ping-pong-chopy-aftermath)): the coin closes the day 17% under its peak and bleeds to -23% over two weeks. Range stays wide for about 6 days. These coins take 42% of the "top movers" slots while being 11% of coins, and fading their swings loses money. Blasts cluster at **13:30-15:30 and 19:30-21:30 IST**. The quietest window is 00:30-09:30.
 
 **A live check.** On 2 Dec 2026, a day after the model was trained, 8 of the day's 11 short blasts were on the watchlist beforehand, most of them 12+ hours early ([scorecard](data/scorecard_2026-12-02_blasts.csv)). That is one day, not proof. Run `python radar/scorecard.py` daily to build a real record.
 

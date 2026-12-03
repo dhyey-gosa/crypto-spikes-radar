@@ -108,6 +108,76 @@ Hourly VPIN, absorption (volume without price movement), compression × activity
 - **Empty bars:** 62% of Delta 5m bars have no trade at all, so the chart repeats a stale price.
 - **Takeaway:** read signals on Binance, trade on Delta, and expect slippage at the blast.
 
+## 11. After the blast: the ping-pong (`chop.py aftermath`)
+
+310 coin-specific blasts (+30% from a low within 24h), 180 days, 200 coins. Market-wide crash-and-rebound days (21-22 Aug 2026, when 76 coins "blasted" off one wick) are excluded. Per-day table: [`aftermath_by_day.csv`](../data/aftermath_by_day.csv).
+
+| | Blast day | Day +1 | Day +2 | Days +3 to +6 | Days +7 to +14 |
+|---|---|---|---|---|---|
+| Daily range vs the coin's normal | 3.8x | 1.7x | 1.4x | 1.2x | 1.0-1.2x |
+| Volume vs normal | 8.9x | 2.8x | 1.9x | 1.1-1.4x | about 1.0x |
+| Close vs blast peak | -17% | -18% | -20% | -21% to -22% | -22% to -23% |
+| On a "top movers" screen (abs 24h change ≥10%) | 60% | 33% | 20% | 15-18% | 14-19% |
+| A new +30% rally that day | 35% | 21% | 11% | 7-10% | 7-12% |
+
+- **The blast is mostly over by the close.** The coin closes the blast day 17% under its peak and keeps bleeding to about -23% over two weeks, but stays about 10% above where it started.
+- **Ping-pong is real but short.** The range is elevated for about 6 days, volume for about 3. 8% swings over 14 days: median 10 before the blast, 16 after. 4% hourly candles: 5.7% of post-blast hours vs 1.4% normally.
+- **Movers lists are flooded with these coins.** Coins 1-14 days after a blast fill 42% of the hourly top-10 abs-24h-change slots while being 11% of coin-hours. Over the next 24h they reach +15% 34% of the time and -15% 30%: wilder both ways than other movers (23% / 16%), with no direction.
+- **The chop cannot be faded naively.** Shorting after +8% in 4h and buying after -8%, held 4h: -0.33% per trade after 0.15% cost, 51% win (n=5888). The swings keep going about as often as they snap back.
+- **Second legs are front-loaded.** A new +30% rally comes on the blast day itself 35% of the time and on day +1 21%. From day +3 it is 7-12% a day, still about 3x a quiet coin (2.9%).
+
+## 12. When blasts happen (`chop.py timing`)
+
+The same blasts, by the IST hour of the biggest hourly gain (Binance 1h bars start at :30 IST). Lift is the share vs a flat 1/24. Table: [`blast_hours_ist.csv`](../data/blast_hours_ist.csv).
+
+- **Hot windows:** 13:30-15:30 IST (x1.7-1.8, Europe open and the 08:00 UTC funding) and 19:30-21:30 IST (x1.3-2.0, US pre-market and open, the 16:00 UTC funding).
+- **Dead zone:** 00:30-09:30 IST (x0.4-0.85). Quietest: 04:30.
+- **Peaks** (top of the blast) land later: 15:30 (x1.7) and 18:30 (x1.8).
+- **Chop swings** (4% hourly candles after a blast) follow the same clock: busy 07:30-21:30, quiet 01:30-05:30. Normal coins have one spike at 20:30 (x2.2, US data and open).
+- **Weekdays:** Friday highest (x1.2), Wednesday lowest (x0.7). Weekends are not special.
+- About 17 blasts per hour bucket are expected, so a x1.8 bucket is about 3 standard deviations: real, but use it as a prior, not a rule.
+
+## 13. The pre-blast checklist (`chop.py checklist`, live: `chop.py now`)
+
+For every feature, the decile with the highest +15%-in-4h rate on the first 110 days becomes a rule. Near-duplicates are dropped and the top 8 kept ([`checklist_rules.csv`](../data/checklist_rules.csv)). Coin-hours every 2h; test = last 60 days, never seen when picking thresholds.
+
+| # | Condition | Plain words | Train lift |
+|---|---|---|---|
+| 1 | `hrs_since_rally` < 36 | blasted in the last 1.5 days | x12.4 |
+| 2 | `rng24` ≥ 16.7% | 24h high/low range already wide | x7.3 |
+| 3 | `oi_turnover` < 0.14 | open interest small vs volume: no leveraged crowd yet | x7.0 |
+| 4 | `vpin24` < 0.068 | buy and sell flow balanced over 24h | x6.7 |
+| 5 | `n_rally90` ≥ 7 | serial blaster (7+ rallies in 90 days) | x5.6 |
+| 6 | `absorption` in [-0.10, 0.05) | the move is not explained by one-sided flow | x5.6 |
+| 7 | `vpin4` < 0.050 | flow balanced over the last 4h too | x5.4 |
+| 8 | `jumps24` ≥ 2 | 2+ hourly candles of 3% or more in 24h | x5.3 |
+
+Out of sample ([`checklist_test.csv`](../data/checklist_test.csv)):
+
+| Lit | Coin-hours | +15% in 4h | -15% in 4h |
+|---|---|---|---|
+| 0-2 | 129,135 | 0.1-0.6% | 0.0-0.2% |
+| 4 | 2,567 | 2.5% | 0.9% |
+| 6 | 1,898 | 6.9% | 2.8% |
+| 7 | 1,960 | 11.2% | 6.0% |
+| 8 | 1,399 | 17.2% | 16.1% |
+
+- **All 8 lit = a coin flip on direction.** Those coins are in post-blast ping-pong: they explode, but up and down about equally.
+- **Just lit beats long lit:** 6+ conditions that were 3 or fewer 12h earlier gave +15% 14.0% vs -15% 6.0% (n=695). Lit for 12h+: 10.8% vs 7.8%.
+- **The first blast is the clean signal** ([`checklist_first_blast.csv`](../data/checklist_first_blast.csv)). Coins with no +30% rally in 7 days, counting only the 6 non-history conditions:
+
+| Lit (of 6) | Coin-hours | +15% in 4h | -15% in 4h |
+|---|---|---|---|
+| 0 | 95,169 | 0.10% | 0.04% |
+| 3 | 2,753 | 0.87% | 0.22% |
+| 4 | 1,189 | 1.85% | 0.34% |
+| 5 | 521 | **5.18%** | **0.38%** |
+| 6 | 169 | **8.28%** | **0.00%** |
+
+The shape: price already stretching (wide range, 2+ jumps) while order flow stays balanced and open interest stays small vs volume. Someone is moving it before the leveraged crowd arrives, and when it goes, it goes up. Caveat: 5 and 6 lit are only about 27 and 14 positive coin-hours, a few dozen real events at most. Treat it as a strong lead to verify live, not a proven edge.
+
+- **Lead time:** 75% of test blasts had 4+ conditions lit somewhere in the 24h before the 4h window, usually the whole 24h, because most blasts are second legs of coins already in ping-pong.
+
 ## Not done yet
 
 - Trade-level P&L of PRIMED alerts (only blast odds measured so far)
